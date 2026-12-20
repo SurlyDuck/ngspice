@@ -43,41 +43,21 @@ Resume the simulation in the background thread
 Write rawfile
 */
 
-
+#define _XOPEN_SOURCE 500
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <signal.h>
 #include <string.h>
-#ifndef _MSC_VER
+#include <unistd.h>
 #include <stdbool.h>
 #include <pthread.h>
-#else
-#define bool int
-#define true 1
-#define false 0
-#define strdup _strdup
-#endif
 #include "../include/sharedspice.h"
 
-#if defined(__MINGW32__) ||  defined(_MSC_VER)
-#undef BOOLEAN
-#include <windows.h>
-typedef FARPROC funptr_t;
-void *dlopen (const char *, int);
-funptr_t dlsym (void *, const char *);
-int dlclose (void *);
-char *dlerror (void);
-#define RTLD_LAZY	1	/* lazy function call binding */
-#define RTLD_NOW	2	/* immediate function call binding */
-#define RTLD_GLOBAL	4	/* symbols in this dlopen'ed obj are visible to other dlopen'ed objs */
-static char errstr[128];
-#else
 #include <dlfcn.h> /* to load libraries*/
 #include <unistd.h>
 #include <ctype.h>
 typedef void *  funptr_t;
-#endif
 
 bool no_bg = true;
 bool not_yet = true;
@@ -180,37 +160,18 @@ int main()
 
     testnumber = 1;
     printf("\n**  Test no. %d with sourcing input file **\n\n", testnumber);
-#if defined(__CYGWIN__)
-    ret = ((int * (*)(char*)) ngSpice_Command_handle)("source /cygdrive/d/Spice_general/ngspice_sh/examples/shared-ngspice/adder_mos.cir");
-#elif __MINGW32__
-    ret = ((int * (*)(char*)) ngSpice_Command_handle)("source D:\\Spice_general\\ngspice_sh\\examples\\shared-ngspice\\adder_mos.cir");
-#else
-//    ret = ((int * (*)(char*)) ngSpice_Command_handle)("../../examples/adder_mos.cir");
     ret = ((int * (*)(char*)) ngSpice_Command_handle)("source adder_mos.cir");
-#endif
     ret = ((int * (*)(char*)) ngSpice_Command_handle)("bg_run");
-#if defined(__MINGW32__) || defined(_MSC_VER)
-        Sleep (5000);
-#else
-        usleep (5000000);
-#endif
+    usleep (5000000);
     ret = ((int * (*)(char*)) ngSpice_Command_handle)("bg_halt");
     for (i = 3; i > 0; i--) {
         printf("Pause for %d seconds\n", i);
-#if defined(__MINGW32__) || defined(_MSC_VER)
-        Sleep (1000);
-#else
         usleep (1000000);
-#endif
     }
     ret = ((int * (*)(char*)) ngSpice_Command_handle)("bg_resume");
 
     /* wait for 1s while simulation continues */
-#if defined(__MINGW32__) || defined(_MSC_VER)
-    Sleep (1000);
-#else
     usleep (1000000);
-#endif
     /* read current plot while simulation continues */
     curplot = ((char * (*)()) ngSpice_CurPlot_handle)();
     printf("\nCurrent plot is %s\n\n", curplot);
