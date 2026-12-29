@@ -20,6 +20,13 @@ void append_cflags(Nob_Cmd *cmd){
 	nob_cmd_append(cmd, "-pedantic");
 }
 
+void append_raylib_ldflags(Nob_Cmd *cmd){
+	nob_cmd_append(cmd, "-lraylib");
+	nob_cmd_append(cmd, "-lX11");
+	nob_cmd_append(cmd, "-lGL");
+	nob_cmd_append(cmd, "-lm");
+}
+
 void append_ldflags(Nob_Cmd *cmd){
 	nob_cmd_append(cmd, "-Wl,-rpath=$ORIGIN/../libs/linux/");
 	nob_cmd_append(cmd, "-L../libs/linux/");
@@ -34,6 +41,7 @@ void build_interface(Nob_Cmd *cmd){
 	nob_cmd_append(cmd, "interface");
 	nob_cmd_append(cmd, "interface.c");
 	append_ldflags(cmd);
+	append_raylib_ldflags(cmd);
 }
 
 void build_example(Nob_Cmd *cmd){

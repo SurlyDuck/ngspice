@@ -56,7 +56,6 @@ Write rawfile
 #include <assert.h>
 #include "../include/sharedspice.h"
 
-#include <unistd.h>
 #include <ctype.h>
 
 bool no_bg = true;
@@ -249,8 +248,7 @@ int ng_getstat(char* outputreturn, int ident, void* userdata)
 
 /* Callback function called from ngspice upon starting (returns true) or
   leaving (returns false) the bg thread. */
-int
-ng_thread_runs(bool noruns, int ident, void* userdata)
+int ng_thread_runs(bool noruns, int ident, void* userdata)
 {
     no_bg = noruns;
     if (noruns)
@@ -263,8 +261,7 @@ ng_thread_runs(bool noruns, int ident, void* userdata)
 
 /* Callback function called from bg thread in ngspice if fcn controlled_exit()
    is hit. Do not exit, but unload ngspice. */
-int
-ng_exit(int exitstatus, bool immediate, bool quitexit, int ident, void* userdata)
+int ng_exit(int exitstatus, bool immediate, bool quitexit, int ident, void* userdata)
 {
     if(quitexit) {
         printf("DNote: Returned form quit with exit status %d\n", exitstatus);
