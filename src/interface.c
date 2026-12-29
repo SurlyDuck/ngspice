@@ -15,9 +15,11 @@
 #include <raylib.h>
 #include "../include/sharedspice.h"
 
-size_t vec_id = 0;
-double voltage  = 0.00f;
-double sim_time = 0.00f;
+size_t vec_id    = 0;
+size_t time_id   = 0;
+double voltage   = 0.00f;
+double sim_time  = 0.00f;
+bool   btn_state = false;
 
 int ng_getchar(char* outputreturn, int ident, void* userdata){
 	NOB_UNUSED(ident);
@@ -65,7 +67,7 @@ int ng_exit(int exitstatus, bool immediate, bool quitexit, int ident, void* user
 // SendData
 int ng_data(pvecvaluesall vdata, int numvecs, int ident, void* userdata){
 	voltage = vdata->vecsa[vec_id]->creal;
-	sim_time = (vdata->vecsa[3]->creal) * 1000L; // Time, convert it to ms
+	sim_time = (vdata->vecsa[time_id]->creal) * 1000L; // Time, convert it to ms
 	//printf("%.2fV\n", voltage);
 	//printf("%.2fms\n", sim_time);
 	
@@ -82,11 +84,25 @@ int ng_initdata(pvecinfoall intdata, int ident, void* userdata){
 		if(strcmp(intdata->vecs[i]->vecname, "out") == 0 ){
 			//printf("CAPACITOR OUT FOUND WITH VEC_ID = %d\n", i);
 			vec_id = i;
-		}
+		}else if(strcmp(intdata->vecs[i]->vecname, "time") == 0 ){
+			time_id = i;
+		}else continue;
 	}
 	
 	NOB_UNUSED(ident);
 	NOB_UNUSED(userdata);
+	return 0;
+}
+
+int get_vsrc_data(double *return_voltage, double actual_time, char *node_name, int id, void *userdata){
+	if(btn_state) *return_voltage = 2.5f;
+	else *return_voltage = 0.0f;
+
+	NOB_UNUSED(actual_time);
+	NOB_UNUSED(node_name);
+	NOB_UNUSED(id);
+	NOB_UNUSED(userdata);
+
 	return 0;
 }
 
@@ -96,6 +112,8 @@ int main(){
 
 	//int ret = ngSpice_Init(ng_getchar, ng_getstat, ng_exit, ng_data, ng_initdata, ng_thread_runs, NULL);
 	int ret = ngSpice_Init(NULL, ng_getstat, ng_exit, ng_data, ng_initdata, ng_thread_runs, NULL);
+	ret = ngSpice_Init_Sync(get_vsrc_data, NULL, NULL, NULL, NULL);
+
 	ret = ngSpice_Command("source ./circuits/rc.cir");
 	ret = ngSpice_Command("step 2");
 	assert(ret == 0);
@@ -106,10 +124,20 @@ int main(){
 			ret = ngSpice_Command("step 100");
 		}
 
+		if(IsKeyPressed(KEY_SPACE)) btn_state = !btn_state;
+
 		BeginDrawing();
 		ClearBackground(BLACK);
 		DrawText(TextFormat("%.2fV\n", voltage), WINDOW_WIDTH/2 - MeasureText(TextFormat("%.2fV\n", voltage), 100) / 2, 0, 100, WHITE);
 		DrawText(TextFormat("%.2fms\n", sim_time), WINDOW_WIDTH/2 - MeasureText(TextFormat("%.2fms\n", sim_time), 100) / 2, 200, 100, WHITE);
+
+		// Draw the button
+		if(!btn_state){
+			DrawLine(WINDOW_WIDTH/2-80, 500, WINDOW_WIDTH/2+80, 450, RED);
+		}else{
+			DrawLine(WINDOW_WIDTH/2-80, 500, WINDOW_WIDTH/2+80, 500, RED);
+		}	
+		
 		EndDrawing();
 	}
 	
