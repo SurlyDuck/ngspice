@@ -49,20 +49,18 @@ Write rawfile
 #include <stdlib.h>
 #include <signal.h>
 #include <string.h>
+#include <strings.h>
 #include <unistd.h>
 #include <stdbool.h>
 #include <pthread.h>
 #include <assert.h>
 #include "../include/sharedspice.h"
 
-#include <dlfcn.h> /* to load libraries*/
 #include <unistd.h>
 #include <ctype.h>
 
 bool no_bg = true;
 bool not_yet = true;
-
-int cieq(register char *p, register char *s);
 
 /* callback functions used by ngspice */
 int ng_getchar(char* outputreturn, int ident, void* userdata);
@@ -96,7 +94,7 @@ int main()
     printf("\n**  Test no. %d with sourcing input file **\n\n", testnumber);
     ret = ngSpice_Command("source ./circuits/adder_mos.cir");
     ret = ngSpice_Command("bg_run");
-    usleep (5000000);
+    usleep (2000000);
     ret = ngSpice_Command("bg_halt");
     for (i = 3; i > 0; i--) {
         printf("Pause for %d seconds\n", i);
@@ -235,8 +233,7 @@ restart2:
 /* Callback function called from bg thread in ngspice to transfer
    any string created by printf or puts. Output to stdout in ngspice is
    preceded by token stdout, same with stderr.*/
-int
-ng_getchar(char* outputreturn, int ident, void* userdata)
+int ng_getchar(char* outputreturn, int ident, void* userdata)
 {
     printf("%s\n", outputreturn);
     return 0;
@@ -244,8 +241,7 @@ ng_getchar(char* outputreturn, int ident, void* userdata)
 
 /* Callback function called from bg thread in ngspice to transfer
    simulation status (type and progress in percent. */
-int
-ng_getstat(char* outputreturn, int ident, void* userdata)
+int ng_getstat(char* outputreturn, int ident, void* userdata)
 {
     printf("%s\n", outputreturn);
     return 0;
@@ -300,8 +296,8 @@ int ng_data(pvecvaluesall vdata, int numvecs, int ident, void* userdata)
         has_break = true;
     /* leave bg thread for a while to allow halting it from main */
         usleep (100000);
-//        ret = ((int * (*)(char*)) ngSpice_Command_handle)("bg_halt");
-    }
+		  //        ret = ((int * (*)(char*)) ngSpice_Command_handle)("bg_halt");
+	 }
     return 0;
 }
 
@@ -315,7 +311,7 @@ int ng_initdata(pvecinfoall intdata, int ident, void* userdata)
     for (i = 0; i < vn; i++) {
         printf("Vector: %s\n", intdata->vecs[i]->vecname);
         /* find the location of V(2) */
-        if (cieq(intdata->vecs[i]->vecname, "V(2)"))
+        if (strcasecmp(intdata->vecs[i]->vecname, "V(2)"))
             vecgetnumber = i;
     }
     return 0;
@@ -324,21 +320,5 @@ int ng_initdata(pvecinfoall intdata, int ident, void* userdata)
 /* Funcion called from main thread upon receiving signal SIGTERM */
 void alterp(int sig) {
     ngSpice_Command("bg_halt");
-}
-
-
-/* Case insensitive str eq. */
-/* Like strcasecmp( ) XXX */
-
-int cieq(register char *p, register char *s)
-{
-    while (*p) {
-        if ((isupper(*p) ? tolower(*p) : *p) !=
-            (isupper(*s) ? tolower(*s) : *s))
-            return(false);
-        p++;
-        s++;
-    }
-    return (*s ? false : true);
 }
 
