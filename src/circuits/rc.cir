@@ -13,7 +13,8 @@ rc circuit netlist
 V1 in 0 5
 Vbutton ctrl 0 DC 0 EXTERNAL
 S1 in N001 ctrl 0 button
-R1 N001 out 100K
+R1 N001 out 10K
+R2 out 0 50K
 C1 out 0 10u
 .ic V(out)=0
 .tran 5u 100000m
